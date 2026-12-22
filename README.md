@@ -18,7 +18,8 @@ It supports creating untouched firmware, non-arb firmware, firmware + vendor fla
 
 This tool requires the following dependencies to be installed on your system:
 
-- **[payload-dumper-go](https://github.com/ssut/payload-dumper-go)**: Used for extracting Android OTA payload files. Install using your system package manager or from releases.
+- **[payload-dumper-go](https://github.com/ssut/payload-dumper-go)**: Used for extracting Android OTA payload files from local zips (and remote ones it can't read directly). Install using your system package manager or from releases.
+  For a URL input, the firmware partitions of a full payload are read with HTTP range requests, so the multi-GB `payload.bin` isn't downloaded.
 - **[xz](https://tukaani.org/xz/)**: Required for payload decompression.
 
 #### Installing xz

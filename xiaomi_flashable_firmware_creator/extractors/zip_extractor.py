@@ -41,7 +41,7 @@ class ZipExtractor:
             else ZipFile(self.zip_file_path)
         )
         self.handler = (
-            PayloadZip(self.zip_file_path, tmp_dir, self._extractor)
+            PayloadZip(self.zip_url or self.zip_file_path, tmp_dir, self._extractor)
             if 'payload.bin' in self._extractor.namelist()
             else StandardZip(self.zip_file_path, tmp_dir, self._extractor)
         )
