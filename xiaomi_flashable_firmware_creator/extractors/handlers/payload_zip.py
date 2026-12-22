@@ -101,8 +101,13 @@ class _RemotePayload:
                 ops = _ops(fields)
                 if any(op.get(1, REPLACE) not in (*UNPACK, ZERO, DISCARD) for op in ops):
                     return None
-                name, info = dict(fields).get(1, b''), dict(_fields(dict(fields).get(7, b'')))
-                partitions[name.decode()] = (info.get(1, 0), info.get(2, b''), ops)
+                name = dict(fields).get(1, b'').decode(errors='replace')
+                if not re.fullmatch(r'[A-Za-z0-9_-]+', name):  # it becomes a file path
+                    raise PayloadError(f'Payload contains an invalid partition name: {name!r}')
+                info = dict(_fields(dict(fields).get(7, b'')))
+                if not info.get(1) or not info.get(2):  # no size or hash to check the image by
+                    return None
+                partitions[name] = (info[1], info[2], ops)
         # data_offset counts from the end of the manifest and its metadata signature
         return cls(read, start + header + manifest_size + signature_size, block, partitions)
 

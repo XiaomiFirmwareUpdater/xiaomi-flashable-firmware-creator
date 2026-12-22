@@ -39,7 +39,9 @@ def _op(kind: int, offset: int, blob: bytes, extents: list[tuple[int, int]]) -> 
     return body + b''.join(_field(6, _field(1, s) + _field(2, n)) for s, n in extents)
 
 
-def _payload(diff_op: bool = False, bad_hash: bool = False) -> tuple[bytes, dict[str, bytes]]:
+def _payload(
+    diff_op: bool = False, bad_hash: bool = False, no_hash: bool = False, name: bytes = b'modem'
+) -> tuple[bytes, dict[str, bytes]]:
     """A CrAU v2 payload with two partitions: modem (REPLACE, XZ, ZERO and an unwritten tail
     block) and system (REPLACE). Returns the payload and the expected images."""
     a, b = b'A' * BLOCK, b'B' * 2 * BLOCK
@@ -56,8 +58,8 @@ def _payload(diff_op: bool = False, bad_hash: bool = False) -> tuple[bytes, dict
         modem_ops.append(_field(1, 9) + _field(6, _field(1, 0) + _field(2, 1)))  # BROTLI_BSDIFF
     digest = hashlib.sha256(b'wrong' if bad_hash else modem).digest()
     partitions = [
-        _field(1, b'modem')
-        + _field(7, _field(1, len(modem)) + _field(2, digest))
+        _field(1, name)
+        + _field(7, _field(1, len(modem)) + (b'' if no_hash else _field(2, digest)))
         + b''.join(_field(8, op) for op in modem_ops),
         _field(1, b'system')
         + _field(7, _field(1, len(system)) + _field(2, hashlib.sha256(system).digest()))
@@ -114,10 +116,20 @@ def test_remote_payload_sha_mismatch_raises(monkeypatch, tmp_path: Path) -> None
     assert not (tmp_path / 'out' / 'firmware-update' / 'modem.img').exists()
 
 
+def test_remote_payload_rejects_path_in_partition_name(monkeypatch, tmp_path: Path) -> None:
+    handler, _ = _remote_handler(monkeypatch, tmp_path, _payload(name=b'../../evil')[0])
+    with pytest.raises(PayloadError, match='invalid partition name'):
+        handler.prepare()
+
+
 @pytest.mark.parametrize(
     ('payload', 'compression'),
-    [(_payload(diff_op=True)[0], ZIP_STORED), (_payload()[0], ZIP_DEFLATED)],
-    ids=['diff-op', 'deflated'],
+    [
+        (_payload(diff_op=True)[0], ZIP_STORED),
+        (_payload(no_hash=True)[0], ZIP_STORED),
+        (_payload()[0], ZIP_DEFLATED),
+    ],
+    ids=['diff-op', 'no-hash', 'deflated'],
 )
 def test_remote_payload_falls_back_to_payload_dumper(
     monkeypatch, tmp_path: Path, payload: bytes, compression: int
