@@ -6,7 +6,7 @@ authors = [{ name = "yshalsager", email = "contact@yshalsager.com" }]
 license-files = ["LICENSE"]
 keywords = ["xiaomi", "firmware", "android"]
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.15"
 dependencies = ["remotezip>=0.12.3"]
 
 [dependency-groups]
@@ -34,7 +34,7 @@ source-include = ["templates/**"]
 [tool.ruff]
 fix = true
 src = ["xiaomi_flashable_firmware_creator"]
-target-version = "py313"
+target-version = "py315"
 line-length = 100
 
 [tool.ruff.format]
